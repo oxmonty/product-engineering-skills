@@ -34,7 +34,7 @@ Kick it off with `/mvp` and paste everything you have: product notes, feature li
 | Command | When | Does |
 |---|---|---|
 | `/mvp` | day zero, bare or existing repo | section-by-section interview → `ROADMAP.md` + `docs/plans/<date>-prd.md` + `docs/epics/`; brownfield repos get a feature-inventory baseline first |
-| `/epic E1` | starting an epic | kickoff from the epic's PRD section: story order, then exit criteria (artifact, regression command, demo) written into the epic's file; when the build lands, an in-chat handover (what it enables, try-it-yourself steps) plus a close-out menu (review → `/wrap-up` → next epic, with `/regression`/`/demo-ideas` where relevant) |
+| `/epic E1` | starting an epic | kickoff from the epic's PRD section: story order, then exit criteria (artifact, regression command, demo) written into the epic's file; when the build lands, an in-chat handover (what it enables, try-it-yourself steps) plus a close-out menu: all of the below / `/regression` where checks are unwritten / code review at recommended effort / `/wrap-up` |
 | `/delegate` | during the build | implementation to the cheapest capable model tier; judgment stays in the main loop |
 | `/spike` | a design question blocks a story | timeboxed measurement of the candidates → decision matrix → decision folded into the PRD |
 | `/regression` | a feature nears done | layered suite pinning each sub-section's edge cases, then the feature e2e; its green run gates the epic's tick |

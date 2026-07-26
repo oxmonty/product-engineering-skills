@@ -8,16 +8,16 @@
 
 ## What shipped
 
-<!-- Plain language a junior and a senior engineer both follow. Lead with
-     what it enables for the developer and the end user, not the mechanics. -->
+<!-- Intelligible to both a junior and a staff engineer. Lead with what it
+     enables for the developer and the end user, not the mechanics. -->
 
 {{ what_shipped_in_enablement_terms }}
 
 ## Try it yourself
 
-<!-- The user's handover: exact steps from a clean start, expected output,
-     one line on what this gives the end user. Presented in chat with a
-     pause for the user to run it. -->
+<!-- The handover block, same as /epic's in-chat close: exact steps from a
+     clean start, expected output, one line on what this gives the end
+     user. Presented in chat with a pause for the user to run it. -->
 
 ```sh
 {{ exact_commands }}
