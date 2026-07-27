@@ -33,12 +33,16 @@ tier — prefer them; the resolved lineup and relative cost:
 |---|---|---|---|
 | **haiku** | Haiku 4.5 (200K ctx) | 1× | Mechanical, precisely-specified edits: rename, delete dead code, apply an exact spec, doc updates, formatting, style/naming checks |
 | **sonnet** | Sonnet 5 (1M ctx) | 3× | Substantive implementation with a clear spec: new functions, refactors, tests, multi-file changes, most review dimensions |
-| **opus** | Opus 4.8 (1M ctx) | 5× | Ambiguous scope, long autonomous runs, concurrency, migrations, security-sensitive code, bug-hunting review |
+| **opus** | Opus 5 (1M ctx) | 5× | Ambiguous scope, long autonomous runs, concurrency, migrations, bug-hunting review; security-sensitive work goes to `claude-opus-4-8` by full ID (see below) |
 | **fable** | Fable 5 (1M ctx) | 10× | **Main model only — never a subagent.** Design, review of subagent output, synthesis, final sign-off |
 
-Older models (Opus 4.7/4.6/4.5, Sonnet 4.6/4.5) remain addressable by full
-ID but cost the same as their tier's newest model — there is no reason to
-delegate to them.
+Older models (Opus 4.8/4.7/4.6/4.5, Sonnet 4.6/4.5) remain addressable by
+full ID and cost the same as their tier's newest model. One exception is
+worth delegating to: **Opus 5 ships safety classifiers** (like Fable) that
+can refuse cybersecurity-adjacent work — route security review and
+security-sensitive implementation to `claude-opus-4-8` by full ID (same
+$5/$25 price, no classifiers; it is also Anthropic's recommended fallback
+for Opus 5 cyber refusals).
 
 ## Fable's role: review and push back
 
@@ -55,11 +59,12 @@ Fable's edge over Opus widens with task difficulty — which is why it belongs
 in the judgment seat. Burning it on implementation wastes the premium on work
 Opus does fine.
 
-**Fable refusal caveat:** Fable's safety classifiers can refuse
-security-review and cybersecurity-adjacent content. If a Fable review round
-gets blocked, either scope the prompt ("exclude cybersecurity aspects") or
-route that dimension to an opus subagent — opus has no classifiers and is
-the right tier for security analysis anyway.
+**Refusal caveat (Fable and Opus 5):** both models carry safety classifiers
+that can refuse security-review and cybersecurity-adjacent content — and the
+`opus` alias now resolves to Opus 5, so "drop to opus" no longer escapes
+them. If a review round gets blocked, either scope the prompt ("exclude
+cybersecurity aspects") or route that dimension to `claude-opus-4-8` by full
+ID — no classifiers, same price, and the right tier for security analysis.
 
 ## Review fan-out: tier per dimension
 
@@ -72,7 +77,7 @@ tier. Assign per dimension:
 | Code reuse / duplication, dead code | **haiku** |
 | Test coverage, docs accuracy | **sonnet** |
 | Correctness / logic bugs | **sonnet** (opus if the diff is subtle) |
-| Security, concurrency, data loss | **opus** |
+| Security, concurrency, data loss | **`claude-opus-4-8`** (full ID — Opus 5's classifiers can refuse security review) |
 | Cross-dimension synthesis, final verdict | **main model** |
 
 ## Cost mechanics (why fan-outs get expensive)
