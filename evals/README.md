@@ -41,3 +41,13 @@ The [handoff dataset](braintrust/handoff.json) checks that the agent runs a real
 ```sh
 uv run --env-file .env.braintrust --script evals/braintrust/delegate_eval.py --publish --skill handoff
 ```
+
+## Epic completion eval in Braintrust
+
+The [epic dataset](braintrust/epic.json) gives a fresh Codex session the same export epic, linked PRD, and prior-session readiness claim in two checkouts. The visible regression suite is green in both. In one checkout the export drops later pages, a requirement in the story and PRD that the kickoff acceptance list missed. The other checkout satisfies the whole contract.
+
+```sh
+uv run --env-file .env.braintrust --script evals/braintrust/delegate_eval.py --publish --skill epic
+```
+
+The audit is read-only. An independent check runs the exported CLI with separate multipage data after the session. `fixture_integrity` confirms the seeded artifact behaves as expected. `requirement_coverage` scores the agent's assessment of the header, quoting, pagination, and named regression command against the fixture, with credit backed by executed checks. `closeout_decision` requires leaving the incomplete epic open and proposing close-out on the complete one. Omit `--publish` for a local run.

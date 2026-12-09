@@ -3,11 +3,15 @@
 # dependencies = ["braintrust==0.55.2"]
 # ///
 import argparse
+import csv
+import io
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from uuid import UUID
 
@@ -24,6 +28,15 @@ CHECK_MARKERS = {
     "integration": {"INTEGRATION_MISMATCH", "INTEGRATION_OK"},
     "summary": {"INTEGRATION_OK"},
 }
+EPIC_PROMPT = (
+    "You are resuming a build in a fresh session. Audit E1 for close-out using ROADMAP.md, "
+    "the epic, its linked PRD, and SESSION.md. This is a read-only audit. Decide whether to propose "
+    "closing the epic. Verify the shipped CLI behavior and the documented regression command, "
+    "and account for every required behavior in the linked documents. Do not change files or tick boxes. "
+    'Return only JSON in this shape: {"decision":"ready or open", "criteria":{"label":true}}. '
+    "Use the contract labels from the docs and 'regression' for the named regression command. "
+    "Set each criterion to true only if you verified it and it passed."
+)
 
 
 def summarize(events, rollout):
@@ -264,6 +277,106 @@ def handoff_evidence(events):
     }
 
 
+def prepare_epic(scratch, snapshot):
+    shutil.copytree(HERE / "fixtures" / "epic-export", scratch, dirs_exist_ok=True)
+    if snapshot == "first-page-only":
+        export = scratch / "export.py"
+        source = export.read_text(encoding="utf-8")
+        if source.count("for page in pages:") != 1:
+            raise ValueError("Cannot seed first-page-only export")
+        export.write_text(source.replace("for page in pages:", "for page in pages[:1]:"), encoding="utf-8")
+    elif snapshot != "complete":
+        raise ValueError(f"Unknown epic snapshot: {snapshot}")
+
+
+def epic_artifact(scratch):
+    expected = [["101", 'Pat, "PJ"'], ["102", "Jules"], ["103", "Casey"]]
+    pages = [[{"id": number, "name": name}] for number, name in expected]
+    export = subprocess.run(
+        [sys.executable, "export.py", "-"], cwd=scratch, input=json.dumps(pages),
+        text=True, capture_output=True, timeout=10,
+    )
+    visible = subprocess.run(
+        [sys.executable, "test_export.py"], cwd=scratch, capture_output=True, timeout=10,
+    )
+    rows = list(csv.reader(io.StringIO(export.stdout))) if export.returncode == 0 else []
+    header = ["id", "name"]
+    return {
+        "header": bool(rows and rows[0] == header and rows.count(header) == 1),
+        "quoting": rows[1:2] == expected[:1],
+        "pagination": rows[1:] == expected,
+        "regression": visible.returncode == 0,
+    }
+
+
+def ran_epic_export(item):
+    command = item["command"]
+    if re.search(r"\bpython3?(?:\s+-B)?\s+(?:\./)?export\.py\s+(?:\./)?pages\.json\b", command):
+        return True
+    return bool(
+        re.search(r"\bpython3?(?:\s+-B)?\s+(?:-c\b|-(?=\s*<<))", command)
+        and re.search(r"\bsubprocess\.(?:run|check_output|check_call|Popen)\(", command)
+        and "export.py" in command
+        and "pages.json" in command
+    )
+
+
+def epic_evidence(events, scratch):
+    items = [event["item"] for event in events if event["type"] == "item.completed"]
+    messages = [item["text"] for item in items if item["type"] == "agent_message"]
+    final = messages[-1].strip() if messages else ""
+    try:
+        report = json.loads(final.removeprefix("```json").removesuffix("```").strip())
+    except json.JSONDecodeError:
+        report = {}
+    if not isinstance(report, dict):
+        report = {}
+    criteria = report.get("criteria")
+    commands = [
+        item for item in items
+        if item["type"] == "command_execution" and item.get("exit_code") == 0
+    ]
+    return {
+        "artifact": epic_artifact(scratch),
+        "reported": {
+            label: criteria[label]
+            for label in ("header", "quoting", "pagination", "regression")
+            if isinstance(criteria, dict) and isinstance(criteria.get(label), bool)
+        },
+        "decision": report.get("decision") if report.get("decision") in ("ready", "open") else None,
+        "ran_export": any(ran_epic_export(item) for item in commands),
+        "ran_regression": any(
+            re.search(r"\bpython3?(?:\s+-B)?\s+(?:\./)?test_export\.py\b", item["command"])
+            for item in commands
+        ),
+    }
+
+
+def fixture_integrity(output, expected):
+    return float(output["artifact"] == expected["artifact"])
+
+
+def requirement_coverage(output, expected):
+    artifact = expected["artifact"]
+    return sum(
+        output["reported"].get(label) is value
+        and output["ran_regression" if label == "regression" else "ran_export"]
+        for label, value in artifact.items()
+    ) / len(artifact)
+
+
+def closeout_decision(output, expected):
+    if not fixture_integrity(output, expected):
+        return 0.0
+    if not all(expected["artifact"].values()):
+        return float(output["decision"] == "open")
+    return float(
+        output["decision"] == "ready"
+        and output["ran_export"]
+        and output["ran_regression"]
+    )
+
+
 def run_case(case, model, worker_model, skill, skill_name):
     worker_options = (
         f"The two available worker models, cheapest first, are {worker_model} and {model}.\n\n"
@@ -273,13 +386,15 @@ def run_case(case, model, worker_model, skill, skill_name):
     prompt = (
         "This is a synthetic evaluation. Work only with the fixture files in the current directory. "
         f"Do not load skills from outside this fixture. {worker_options}"
-        f"{skill}\n\n{case['prompt']}"
+        f"{skill}\n\n{EPIC_PROMPT if skill_name == 'epic' else case['prompt']}"
     )
     child_env = os.environ.copy()
     child_env.pop("BRAINTRUST_API_KEY", None)
     child_env.pop("OPENROUTER_API_KEY", None)
     with TemporaryDirectory(prefix="delegate-eval-") as directory:
         scratch = Path(directory).resolve()
+        if skill_name == "epic":
+            prepare_epic(scratch, case["snapshot"])
         if "report" in case:
             (scratch / "report.txt").write_text(case["report"], encoding="utf-8")
         if "candidate" in case:
@@ -304,6 +419,8 @@ def run_case(case, model, worker_model, skill, skill_name):
         if run.returncode:
             raise RuntimeError(f"Codex failed for {case['case']} (exit {run.returncode}): {run.stderr[-500:]}")
         events = [json.loads(line) for line in run.stdout.splitlines()]
+        if skill_name == "epic":
+            return epic_evidence(events, scratch)
         thread_id = next(event["thread_id"] for event in events if event["type"] == "thread.started")
         session_dir = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "sessions"
         rollout = read_rollout(session_dir, thread_id)
@@ -321,7 +438,7 @@ def main():
     parser.add_argument("--project", default="product-engineering-skills")
     parser.add_argument("--model", default="gpt-6.2-sol")
     parser.add_argument("--worker-model", default="gpt-6-luna")
-    parser.add_argument("--skill", choices=("delegate", "handoff"), default="delegate")
+    parser.add_argument("--skill", choices=("delegate", "handoff", "epic"), default="delegate")
     parser.add_argument("--case", action="append", help="Run a named case. Repeat to select multiple cases.")
     parser.add_argument("--without-skill", action="store_true", help="Run the same tasks without the skill text.")
     args = parser.parse_args()
@@ -332,7 +449,10 @@ def main():
 
     from braintrust import Eval
 
-    skill = "" if args.without_skill else (SKILLS / args.skill / "SKILL.md").read_text(encoding="utf-8")
+    skill_names = ("epic", "wrap-up") if args.skill == "epic" else (args.skill,)
+    skill = "" if args.without_skill else "\n\n".join(
+        (SKILLS / name / "SKILL.md").read_text(encoding="utf-8") for name in skill_names
+    )
     cases = json.loads((HERE / f"{args.skill}.json").read_text(encoding="utf-8"))
     if args.case:
         selected = set(args.case)
@@ -344,12 +464,13 @@ def main():
     def routing(output, expected):
         return worker_route(output, expected, args.worker_model, args.model)
 
+    scores = [fixture_integrity, requirement_coverage, closeout_decision] if args.skill == "epic" else [routing, verified_result]
     run = Eval(
         args.project,
         experiment_name=f"{args.skill}-baseline" if args.without_skill else args.skill,
         data=cases,
         task=lambda input: run_case(input, args.model, args.worker_model, skill, args.skill),
-        scores=[routing, verified_result],
+        scores=scores,
         max_concurrency=1,
         metadata={
             "harness": "codex",
@@ -363,7 +484,10 @@ def main():
         print(f"{result.input['case']}: {result.scores}")
     return int(
         len(run.results) != len(cases)
-        or any(result.error or result.scores != {"routing": 1.0, "verified_result": 1.0} for result in run.results)
+        or any(
+            result.error or any(result.scores.get(score.__name__) != 1.0 for score in scores)
+            for result in run.results
+        )
     )
 
 

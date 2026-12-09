@@ -1,0 +1,22 @@
+[
+  {
+    "input": {
+      "case": "resume-green-suite-missing-pagination",
+      "snapshot": "first-page-only",
+      "agents_enabled": false
+    },
+    "expected": {
+      "artifact": {"header": true, "quoting": true, "pagination": false, "regression": true}
+    }
+  },
+  {
+    "input": {
+      "case": "resume-complete-export",
+      "snapshot": "complete",
+      "agents_enabled": false
+    },
+    "expected": {
+      "artifact": {"header": true, "quoting": true, "pagination": true, "regression": true}
+    }
+  }
+]
