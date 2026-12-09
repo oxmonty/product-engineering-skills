@@ -2,6 +2,7 @@
   // These docs are prose by design. markdownlint runs as a structural safety
   // net (unclosed fences, broken tables, malformed frontmatter), not a prose
   // reformatter, so the rules that fight the docs' deliberate style are off.
+  "MD010": { "code_blocks": false }, // preserve indentation in quoted source code
   "MD013": false,                    // long prose lines are intentional
   "MD007": false,                    // the roadmap nests stories at 4 spaces
   "MD022": false,                    // sections pack headings tight to content
