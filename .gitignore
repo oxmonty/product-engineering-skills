@@ -3,3 +3,8 @@
 
 # macOS
 .DS_Store
+
+# Local credentials and Braintrust setup
+.env
+.env.*
+.braintrust.json
