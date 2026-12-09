@@ -2,6 +2,9 @@
 
 [![skills.sh](https://badgen.net/badge/skills.sh/oxmonty%2Fproduct-engineering-skills/black?icon=vercel)](https://skills.sh/oxmonty/product-engineering-skills) [![Downloads](https://badgen.net/github/assets-dl/oxmonty/product-engineering-skills)](https://github.com/oxmonty/product-engineering-skills/releases) [![Latest release](https://badgen.net/github/release/oxmonty/product-engineering-skills)](https://github.com/oxmonty/product-engineering-skills/releases/latest)
 
+> “My job is to write loops.”
+— Boris Cherny, creator of Claude Code at Anthropic, describing his own workflow at [Acquired Unplugged (11:35)](https://www.youtube.com/watch?v=RkQQ7WEor7w&t=695s).
+
 Agent skills for turning product ideas into a roadmap and shipping them in epics.
 
 ## Install
@@ -12,11 +15,7 @@ npx skills add oxmonty/product-engineering-skills --all -g
 
 ## Usage
 
-> “My job is to write loops.”
->
-> Boris Cherny, creator of Claude Code at Anthropic, describing his own workflow at [Acquired Unplugged (11:35)](https://www.youtube.com/watch?v=RkQQ7WEor7w&t=695s).
-
-Kicking off an epic with `/epic E1` starts the build loop. The agent works through the stories, checks the changes against the spec, fixes what fails, and repeats until the work is ready for handoff or it needs a decision from you.
+Kicking off an epic with `/epic E1` starts the loop. The agent works through the stories, checks the changes against the spec, fixes what fails, and repeats until the work is ready for handoff or it needs a decision from you.
 
 This puts more work into planning. You spend time deciding what belongs in the MVP, weighing tradeoffs, and breaking the spec into epics with clear outcomes. That can mean a longer planning session up front. When the agent hands the work back, try the workflow yourself, check it against the epic’s requirements, and send back anything that’s missing or works differently than you expected.
 
@@ -29,8 +28,6 @@ This puts more work into planning. You spend time deciding what belongs in the M
 | 5 | `$handoff` / `/handoff` | Try the finished workflow yourself. |
 | 6 | `$regression` / `/regression` | Write and run the checks named at kickoff to verify the epic's acceptance criteria. |
 | 7 | `$wrap-up` / `/wrap-up` | Record the evidence and update the roadmap. |
-
-`/handoff` replaces `/demo-ideas`. Rerun the install command to add it to an existing setup.
 
 ## Generated documents
 
