@@ -14,9 +14,11 @@ npx skills add oxmonty/product-engineering-skills --all -g
 
 ## Usage
 
-Kicking off an epic with `/epic E1` starts the loop. The agent works through the stories, checks the changes against the spec, fixes what fails, and repeats until the work is ready for handoff or it needs a decision from you.
+Kicking off an epic with `/epic E1` starts the loop. 
 
-This puts more work into planning. You spend time deciding what belongs in the MVP, weighing tradeoffs, and breaking the spec into epics with clear outcomes. That can mean a longer planning session up front. When the agent hands the work back, try the workflow yourself, check it against the epic’s requirements, and send back anything that’s missing or works differently than you expected.
+The agent works through the stories, checks the changes against the spec, fixes what fails, and repeats until the work is ready for handoff or it needs a decision from you.
+
+This puts more work into planning. You spend time deciding what belongs in the MVP, weighing tradeoffs, and breaking the spec into epics with clear outcomes. You can do this by either bringing your own notes, or through conversing with the agent on what you want to build from the getgo. That means a longer planning session up front. When the agent hands the work back, try the workflow yourself, check it against the epic’s requirements, and send back anything that’s missing or works differently than you expected.
 
 | Command | When | Does |
 | --- | --- | --- |
