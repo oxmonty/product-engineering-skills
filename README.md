@@ -24,10 +24,11 @@ This puts more work into planning. You spend time deciding what belongs in the M
 | --- | --- | --- |
 | 1 | `$mvp` / `/mvp` | Start with your notes or an existing repo to create a roadmap and PRD. |
 | 2 | `$epic E1` / `/epic E1` | Build the first epic from its spec. |
-| 3 | `$handoff` / `/handoff` | Try the finished workflow yourself. |
-| 4 | `$wrap-up` / `/wrap-up` | Record the evidence and update the roadmap. |
-
-Use `/delegate` for bounded work, `/spike` to test a design choice, and `/regression` to verify behavior as it evolves.
+| 3 (optional) | `$spike` / `/spike` | Test a design choice that's blocking the build and record the decision in the PRD. |
+| 4 (optional) | `$delegate` / `/delegate` | Assign bounded tasks to available subagents and verify their results. |
+| 5 | `$handoff` / `/handoff` | Try the finished workflow yourself. |
+| 6 | `$regression` / `/regression` | Write and run the checks named at kickoff to verify the epic's acceptance criteria. |
+| 7 | `$wrap-up` / `/wrap-up` | Record the evidence and update the roadmap. |
 
 `/handoff` replaces `/demo-ideas`. Rerun the install command to add it to an existing setup.
 
