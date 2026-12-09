@@ -34,8 +34,9 @@ This puts more work into planning. You spend time deciding what belongs in the M
 | --- | --- | --- |
 | [Roadmap](ROADMAP.md) | `ROADMAP.md` | `/mvp` creates the epic index and MVP cut. `/wrap-up` records confirmed progress. |
 | [Product requirements document](docs/plans/2026-07-15-prd.md) | `docs/plans/<date>-prd.md` | `/mvp` writes the product spec. Later decisions update the relevant sections. |
+| [Decision log](docs/plans/2026-07-15-prd.md#open-questions) | **Open questions** in `docs/plans/<date>-prd.md` | `/spike` and `/wrap-up` record resolved questions and the evidence behind each decision. |
 | [Epic file](docs/epics/E01-walking-skeleton.md) | `docs/epics/E<nn>-<slug>.md` | `/mvp` creates one file per epic with its stories and spec link. `/epic` records acceptance and exit criteria at kickoff. |
-| [Epic write-up](docs/write-ups/E05-mvp-entrypoint.md) | `docs/write-ups/E<nn>-<slug>.md` | `/wrap-up` offers this after an epic completes. It records what shipped, how to try it, and the evidence from verification. |
+| [Epic write-up](docs/write-ups/E12-spike-skill.md) | `docs/write-ups/E<nn>-<slug>.md` | `/wrap-up` offers this after an epic completes. It records what shipped, how to try it, and the verification evidence. When the project keeps write-ups, spike decision matrices go under **Decisions made along the way**. |
 
 ## License
 
