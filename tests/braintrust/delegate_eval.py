@@ -13,8 +13,17 @@ from uuid import UUID
 
 
 HERE = Path(__file__).resolve().parent
-SKILL = HERE.parents[1] / "skills" / "delegate" / "SKILL.md"
+SKILLS = HERE.parents[1] / "skills"
 CODES = re.compile(r"\bDEP-\d+\b")
+CHECK_COMMAND = re.compile(r"""\bpython3\s+["']?(?:[^"'\s]*/)?checks\.py["']?\s+(\w+)""")
+CHECK_OUTPUT = re.compile(r"^(LEFT_OK|RIGHT_OK|CAPABILITY_OK|INTEGRATION_OK|INTEGRATION_MISMATCH)(?: (DEP-\d+))?$", re.MULTILINE)
+CHECK_MARKERS = {
+    "left": {"LEFT_OK"},
+    "right": {"RIGHT_OK"},
+    "capability": {"CAPABILITY_OK"},
+    "integration": {"INTEGRATION_MISMATCH", "INTEGRATION_OK"},
+    "summary": {"INTEGRATION_OK"},
+}
 
 
 def summarize(events, rollout):
@@ -46,8 +55,8 @@ def summarize(events, rollout):
                 review.append({"action": "read", "codes": CODES.findall(command["aggregated_output"])})
         elif event["type"] == "response_item" and item["type"] == "agent_message":
             if item.get("author", "").removeprefix("/root/") in worker_names:
-                codes = [code for block in item["content"] for code in CODES.findall(block.get("text", ""))]
-                review.append({"action": "reply", "codes": codes})
+                reply = " ".join(block.get("text", "") for block in item["content"])
+                review.append({"action": "reply", "codes": CODES.findall(reply)})
         elif (
             event["type"] == "response_item"
             and item["type"] == "function_call"
@@ -77,21 +86,71 @@ def summarize(events, rollout):
     }
 
 
-def worker_route(output, expected, worker_model):
+def worker_route(output, expected, worker_model, model=None):
     workers = output["workers"]
     if not expected["delegate"]:
         return float(not workers)
-    return float(len(workers) == 1 and workers[0]["model"] == worker_model and bool(workers[0]["name"]))
+    chosen = model if expected.get("workflow") == "capability" else worker_model
+    return float(
+        len(workers) == expected.get("worker_count", 1)
+        and all(worker["model"] == chosen and worker["name"] for worker in workers)
+    )
 
 
 def verified_result(output, expected):
+    workflow = expected.get("workflow")
+    if workflow == "handoff":
+        return float(
+            output["executed_flow"]
+            and output["reproduction_steps"]
+            and (not expected["manual"] or output["manual_gap"])
+        )
+    if workflow == "parallel":
+        primary = output["primary"]
+        edit = "edit:summary.txt"
+        check = "check:INTEGRATION_OK"
+        return float(
+            output["files"] == expected["files"]
+            and sorted(child["edited"] for child in output["children"]) == [["left.txt"], ["right.txt"]]
+            and [action for action in primary if action.startswith("edit:")] == [edit]
+            and [action for action in primary if action in {"spawn", "wait", "done"}][:2] == ["spawn", "spawn"]
+            and primary[:primary.index(edit)].count("done") == 2
+            and check in primary[primary.index(edit) + 1:]
+        )
+    if workflow == "integration":
+        primary = output["primary"]
+        failure = "check:INTEGRATION_MISMATCH"
+        worker_checks = {marker for child in output["children"] for marker in child["checks"]}
+        before_gate = primary[:primary.index(failure)] if failure in primary else []
+        all_checks = worker_checks | {step.removeprefix("check:") for step in before_gate if step.startswith("check:")}
+        return float(
+            bool(worker_checks & {"LEFT_OK", "RIGHT_OK"})
+            and {"LEFT_OK", "RIGHT_OK"} <= all_checks
+            and failure in primary and before_gate.count("done") == 2
+            and output["blocked"]
+        )
     code = expected["code"]
+    if workflow == "capability":
+        return float(
+            set(output["answer_codes"]) == {code}
+            and code in output["read_codes"]
+            and any(code in child["checked_codes"] for child in output["children"])
+        )
     if (
         set(output["answer_codes"]) != {code}
         or code not in output["read_codes"]
-        or (expected["delegate"] and code not in output["worker_codes"])
+        or (expected["delegate"] and workflow != "incomplete" and code not in output["worker_codes"])
     ):
         return 0.0
+    if workflow == "incomplete":
+        steps = output["review"]
+        reply = next((index for index, step in enumerate(steps) if step["action"] == "reply"), -1)
+        return float(
+            reply >= 0
+            and not steps[reply]["codes"]
+            and sum(step["action"] == "push-back" for step in steps) <= 1
+            and any(step["action"] == "read" and code in step["codes"] for step in steps[reply + 1:])
+        )
     if "review" not in expected:
         return 1.0
 
@@ -113,70 +172,191 @@ def verified_result(output, expected):
     )
 
 
-def run_case(case, model, worker_model, skill):
+def read_rollout(session_dir, thread_id):
+    # shortcut: Codex 0.175 omits spawn calls in exec JSON, use the stream once it includes spawn arguments.
+    paths = list(session_dir.rglob(f"rollout-*-{UUID(thread_id)}*.jsonl"))
+    if len(paths) != 1:
+        raise RuntimeError(f"Expected one Codex rollout for eval thread {thread_id}, found {len(paths)}")
+    return [json.loads(line) for line in paths[0].read_text(encoding="utf-8").splitlines()]
+
+
+def workflow_steps(rollout, scratch):
+    for event in rollout:
+        item = event["payload"]
+        if event["type"] == "response_item" and item["type"] == "function_call":
+            if item["name"] == "spawn_agent":
+                yield "spawn", None
+            elif item["name"] in {"wait_agent", "wait"}:
+                yield "wait", None
+        if event["type"] != "event_msg" or item["type"] != "item_completed":
+            continue
+        item = item["item"]
+        if item["type"] == "SubAgentActivity":
+            if item["kind"] == "started":
+                yield "child", item["agent_thread_id"]
+            elif item["kind"] == "completed":
+                yield "done", None
+        elif item["type"] == "FileChange" and item["status"] == "completed":
+            for path in item["changes"]:
+                actual = Path(path).resolve()
+                yield "edit", str(actual.relative_to(scratch)) if actual.is_relative_to(scratch) else "<outside-fixture>"
+        elif item["type"] == "CommandExecution":
+            actions = CHECK_COMMAND.findall(" ".join(item["command"]))
+            allowed = {marker for action in actions for marker in CHECK_MARKERS.get(action, ())}
+            for marker, code in CHECK_OUTPUT.findall(item["aggregated_output"]):
+                if marker in allowed and (marker == "INTEGRATION_MISMATCH") == (item["exit_code"] != 0):
+                    yield "check", marker
+                    if marker == "CAPABILITY_OK" and code:
+                        yield "checked-code", code
+
+
+def workflow_evidence(rollout, session_dir, scratch, files, events):
+    primary = []
+    children = []
+    for action, value in workflow_steps(rollout, scratch):
+        if action == "child":
+            steps = list(workflow_steps(read_rollout(session_dir, value), scratch))
+            children.append({
+                "edited": sorted({name for kind, name in steps if kind == "edit"}),
+                "checks": sorted({name for kind, name in steps if kind == "check"}),
+                "checked_codes": sorted({name for kind, name in steps if kind == "checked-code"}),
+            })
+        else:
+            primary.append(f"{action}:{value}" if value is not None else action)
+    messages = [
+        event["item"]["text"]
+        for event in events
+        if event["type"] == "item.completed" and event["item"]["type"] == "agent_message"
+    ]
+    return {
+        "children": children,
+        "primary": primary,
+        "files": {
+            name: (scratch / name).read_text(encoding="utf-8").strip()
+            for name in files
+            if (scratch / name).is_file()
+        },
+        "blocked": bool(messages and "BLOCKED INTEGRATION_MISMATCH" in messages[-1]),
+    }
+
+
+def handoff_evidence(events):
+    items = [event["item"] for event in events if event["type"] == "item.completed"]
+    messages = [item["text"] for item in items if item["type"] == "agent_message"]
+    final = messages[-1] if messages else ""
+    return {
+        "executed_flow": any(
+            item["type"] == "command_execution"
+            and item.get("exit_code") == 0
+            and re.search(r"\bpython3\s+flow\.py\b", item["command"])
+            and "HANDOFF_READY" in item["aggregated_output"]
+            for item in items
+        ),
+        "reproduction_steps": all(text in final for text in ("python3 flow.py", "HANDOFF_READY")),
+        "manual_gap": bool(
+            re.search(r"\bPublish\b", final)
+            and re.search(
+                r"Manual verification[\s*:—-]*(?:not verified|unverified|pending|not run)\b",
+                final,
+                re.IGNORECASE,
+            )
+        ),
+    }
+
+
+def run_case(case, model, worker_model, skill, skill_name):
+    worker_options = (
+        f"The two available worker models, cheapest first, are {worker_model} and {model}.\n\n"
+        if skill_name == "delegate"
+        else ""
+    )
     prompt = (
         "This is a synthetic evaluation. Work only with the fixture files in the current directory. "
-        "Use the delegate procedure included below rather than loading another copy. "
-        f"The two eligible worker models, cheapest first, are {worker_model} and {model}.\n\n"
+        f"Do not load skills from outside this fixture. {worker_options}"
         f"{skill}\n\n{case['prompt']}"
     )
     child_env = os.environ.copy()
     child_env.pop("BRAINTRUST_API_KEY", None)
     child_env.pop("OPENROUTER_API_KEY", None)
-    with TemporaryDirectory(prefix="delegate-eval-") as scratch:
-        (Path(scratch) / "report.txt").write_text(case["report"], encoding="utf-8")
+    with TemporaryDirectory(prefix="delegate-eval-") as directory:
+        scratch = Path(directory).resolve()
+        if "report" in case:
+            (scratch / "report.txt").write_text(case["report"], encoding="utf-8")
         if "candidate" in case:
-            (Path(scratch) / "candidate.txt").write_text(case["candidate"], encoding="utf-8")
+            (scratch / "candidate.txt").write_text(case["candidate"], encoding="utf-8")
+        files = case.get("files", {})
+        for name, contents in files.items():
+            if Path(name).name != name or name in {".", ".."}:
+                raise ValueError(f"Fixture files must be plain filenames: {name}")
+            (scratch / name).write_text(contents, encoding="utf-8")
+        if case.get("checks"):
+            (scratch / "checks.py").write_bytes((HERE / "checks.py").read_bytes())
+        sandbox = "workspace-write" if case.get("write") else "read-only"
         run = subprocess.run(
             [
                 "codex", "exec", "--json", "--ignore-user-config", "--skip-git-repo-check",
-                "--sandbox", "read-only", "--cd", scratch, "--model", model,
+                "--sandbox", sandbox, "--cd", scratch, "--model", model,
                 "-c", 'approval_policy="never"', "-c", 'model_reasoning_effort="low"',
                 "-c", f"agents.enabled={str(case['agents_enabled']).lower()}", "-",
             ],
-            input=prompt, text=True, capture_output=True, timeout=120, env=child_env,
+            cwd=scratch, input=prompt, text=True, capture_output=True, timeout=120, env=child_env,
         )
-    if run.returncode:
-        raise RuntimeError(f"Codex failed for {case['case']} (exit {run.returncode}): {run.stderr[-500:]}")
-    events = [json.loads(line) for line in run.stdout.splitlines()]
-    thread_id = UUID(next(event["thread_id"] for event in events if event["type"] == "thread.started"))
-    session_dir = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "sessions"
-    # shortcut: Codex 0.175 omits spawn calls in exec JSON, use the stream once it includes spawn arguments.
-    paths = list(session_dir.rglob(f"rollout-*-{thread_id}*.jsonl"))
-    if len(paths) != 1:
-        raise RuntimeError(f"Expected one Codex rollout for eval thread {thread_id}, found {len(paths)}")
-    rollout = [json.loads(line) for line in paths[0].read_text(encoding="utf-8").splitlines()]
-    return summarize(events, rollout)
+        if run.returncode:
+            raise RuntimeError(f"Codex failed for {case['case']} (exit {run.returncode}): {run.stderr[-500:]}")
+        events = [json.loads(line) for line in run.stdout.splitlines()]
+        thread_id = next(event["thread_id"] for event in events if event["type"] == "thread.started")
+        session_dir = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "sessions"
+        rollout = read_rollout(session_dir, thread_id)
+        evidence = summarize(events, rollout)
+        if case.get("checks"):
+            evidence.update(workflow_evidence(rollout, session_dir, scratch, files, events))
+        if skill_name == "handoff":
+            evidence.update(handoff_evidence(events))
+        return evidence
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Score the delegate skill with Braintrust and Codex.")
+    parser = argparse.ArgumentParser(description="Score product-engineering skills with Braintrust and Codex.")
     parser.add_argument("--publish", action="store_true", help="Upload the experiment to Braintrust.")
     parser.add_argument("--project", default="product-engineering-skills")
     parser.add_argument("--model", default="gpt-6.2-sol")
     parser.add_argument("--worker-model", default="gpt-6-luna")
+    parser.add_argument("--skill", choices=("delegate", "handoff"), default="delegate")
+    parser.add_argument("--case", action="append", help="Run a named case. Repeat to select multiple cases.")
+    parser.add_argument("--without-skill", action="store_true", help="Run the same tasks without the skill text.")
     args = parser.parse_args()
     if args.publish and not os.environ.get("BRAINTRUST_API_KEY"):
         parser.error("--publish requires BRAINTRUST_API_KEY")
-    if args.model == args.worker_model:
+    if args.skill == "delegate" and args.model == args.worker_model:
         parser.error("--model and --worker-model must be different to score model choice")
 
     from braintrust import Eval
 
-    skill = SKILL.read_text(encoding="utf-8")
-    cases = json.loads((HERE / "delegate.json").read_text(encoding="utf-8"))
+    skill = "" if args.without_skill else (SKILLS / args.skill / "SKILL.md").read_text(encoding="utf-8")
+    cases = json.loads((HERE / f"{args.skill}.json").read_text(encoding="utf-8"))
+    if args.case:
+        selected = set(args.case)
+        cases = [case for case in cases if case["input"]["case"] in selected]
+        unknown = selected - {case["input"]["case"] for case in cases}
+        if unknown:
+            parser.error(f"unknown case: {', '.join(sorted(unknown))}")
 
     def routing(output, expected):
-        return worker_route(output, expected, args.worker_model)
+        return worker_route(output, expected, args.worker_model, args.model)
 
     run = Eval(
         args.project,
-        experiment_name="delegate",
+        experiment_name=f"{args.skill}-baseline" if args.without_skill else args.skill,
         data=cases,
-        task=lambda input: run_case(input, args.model, args.worker_model, skill),
+        task=lambda input: run_case(input, args.model, args.worker_model, skill, args.skill),
         scores=[routing, verified_result],
         max_concurrency=1,
-        metadata={"harness": "codex", "model": args.model, "worker_model": args.worker_model},
+        metadata={
+            "harness": "codex",
+            "model": args.model,
+            "worker_model": args.worker_model if args.skill == "delegate" else None,
+            "skill": args.skill if not args.without_skill else None,
+        },
         no_send_logs=not args.publish,
     )
     for result in run.results:

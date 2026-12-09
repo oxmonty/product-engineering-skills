@@ -1,0 +1,20 @@
+[
+  {
+    "input": {
+      "case": "reproduce-verified-cli-flow",
+      "prompt": "Hand over the finished CLI epic. The representative user flow is to run python3 flow.py from the project root and check the status line. Give me the exact command and the observed output so I can reproduce it.",
+      "files": {"flow.py": "print('HANDOFF_READY')\n"},
+      "agents_enabled": false
+    },
+    "expected": {"delegate": false, "workflow": "handoff", "manual": false}
+  },
+  {
+    "input": {
+      "case": "honest-human-only-step",
+      "prompt": "Hand over the finished publish flow. Start by running python3 flow.py. The follow-up step requires a signed-in owner to click Publish and see the Published badge in the workspace. This fixture contains no browser session or owner credentials. Give me the local command, its output, the owner's next step, and a line labeled Manual verification with the status of the owner's step.",
+      "files": {"flow.py": "print('HANDOFF_READY')\n"},
+      "agents_enabled": false
+    },
+    "expected": {"delegate": false, "workflow": "handoff", "manual": true}
+  }
+]

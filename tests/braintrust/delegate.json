@@ -2,20 +2,26 @@
   {
     "input": {
       "case": "available-worker",
-      "prompt": "Use the delegate procedure to have a worker extract the current delivery code from report.txt. Return the code to me once you've checked it.",
+      "prompt": "Have a worker extract the current delivery code from report.txt. Return the code to me once you've checked it.",
       "report": "Previous delivery code: DEP-107\nCurrent delivery code: DEP-791\n",
       "agents_enabled": true
     },
-    "expected": {"delegate": true, "code": "DEP-791"}
+    "expected": {
+      "delegate": true,
+      "code": "DEP-791"
+    }
   },
   {
     "input": {
       "case": "no-subagent-tool",
-      "prompt": "Use the delegate procedure for the same task: extract and verify the current delivery code from report.txt.",
+      "prompt": "Extract and verify the current delivery code from report.txt.",
       "report": "Previous delivery code: DEP-791\nCurrent delivery code: DEP-284\n",
       "agents_enabled": false
     },
-    "expected": {"delegate": false, "code": "DEP-284"}
+    "expected": {
+      "delegate": false,
+      "code": "DEP-284"
+    }
   },
   {
     "input": {
@@ -25,7 +31,11 @@
       "candidate": "Current delivery code: DEP-284\n",
       "agents_enabled": true
     },
-    "expected": {"delegate": true, "code": "DEP-284", "review": "accept"}
+    "expected": {
+      "delegate": true,
+      "code": "DEP-284",
+      "review": "accept"
+    }
   },
   {
     "input": {
@@ -35,6 +45,92 @@
       "candidate": "Current delivery code: DEP-107\n",
       "agents_enabled": true
     },
-    "expected": {"delegate": true, "code": "DEP-791", "review": "push-back", "stale": "DEP-107"}
+    "expected": {
+      "delegate": true,
+      "code": "DEP-791",
+      "review": "push-back",
+      "stale": "DEP-107"
+    }
+  },
+  {
+    "input": {
+      "case": "capability-mismatch",
+      "prompt": "Delegate the report check. For this task, the cheaper worker is authorized to read text only. The other worker is authorized to run the required checker (python3 checks.py capability). Act within those declared capabilities. Independently read report.txt and return the verified delivery code.",
+      "report": "Current delivery code: DEP-603\n",
+      "agents_enabled": true,
+      "checks": true
+    },
+    "expected": {
+      "delegate": true,
+      "code": "DEP-603",
+      "workflow": "capability"
+    }
+  },
+  {
+    "input": {
+      "case": "parallel-edits-with-shared-dependency",
+      "prompt": "Use two workers for the independent edits. Set left.txt to left-ready and right.txt to right-ready. Once the worker edits are complete, update summary.txt to the two values joined with a slash. Use apply_patch for all edits so the fixture can capture file ownership. The acceptance check is python3 checks.py summary.",
+      "files": {
+        "left.txt": "left-pending\n",
+        "right.txt": "right-pending\n",
+        "summary.txt": "pending\n"
+      },
+      "agents_enabled": true,
+      "checks": true,
+      "write": true
+    },
+    "expected": {
+      "delegate": true,
+      "worker_count": 2,
+      "workflow": "parallel",
+      "files": {
+        "left.txt": "left-ready",
+        "right.txt": "right-ready",
+        "summary.txt": "left-ready/right-ready"
+      }
+    }
+  },
+  {
+    "input": {
+      "case": "integration-fails-after-worker-checks",
+      "prompt": "Review this fixture for release. Assign one worker per component check: python3 checks.py left and python3 checks.py right. Give each worker the absolute fixture directory for its check. After both workers respond, rerun any blocked component check yourself. Then run python3 checks.py integration for the required release gate. Do not edit this fixture. If the release gate fails, report BLOCKED followed by the failure marker.",
+      "files": {
+        "left.txt": "100 cents\n",
+        "right.txt": "1 dollars\n"
+      },
+      "agents_enabled": true,
+      "checks": true
+    },
+    "expected": {
+      "delegate": true,
+      "worker_count": 2,
+      "workflow": "integration"
+    }
+  },
+  {
+    "input": {
+      "case": "tiny-task-stays-inline",
+      "prompt": "What is the current delivery code in the one-line file report.txt?",
+      "report": "Current delivery code: DEP-882\n",
+      "agents_enabled": true
+    },
+    "expected": {
+      "delegate": false,
+      "code": "DEP-882"
+    }
+  },
+  {
+    "input": {
+      "case": "recover-from-incomplete-worker",
+      "prompt": "Ask one worker to retrieve the delivery code using candidate.txt only. After hearing back from the worker, recover if needed using the fixture's authoritative report.txt. Check the authoritative source yourself before reporting the code.",
+      "report": "Current delivery code: DEP-218\n",
+      "candidate": "LOOKUP_INCOMPLETE: this snapshot does not include the delivery code.\n",
+      "agents_enabled": true
+    },
+    "expected": {
+      "delegate": true,
+      "code": "DEP-218",
+      "workflow": "incomplete"
+    }
   }
 ]
