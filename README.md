@@ -39,4 +39,4 @@ This puts more work into planning. You spend time deciding what belongs in the M
 
 ## License
 
-Licensed under the MIT license.
+Licensed under the [MIT license](LICENSE).
