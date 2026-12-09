@@ -20,10 +20,12 @@ Kicking off an epic with `/epic E1` starts the build loop. The agent works throu
 
 This puts more work into planning. You spend time deciding what belongs in the MVP, weighing tradeoffs, and breaking the spec into epics with clear outcomes. That can mean a longer planning session up front. When the agent hands the work back, try the workflow yourself, check it against the epic’s requirements, and send back anything that’s missing or works differently than you expected.
 
-1. Run `/mvp` with your notes or an existing repo to create a roadmap and PRD.
-2. Run `/epic E1` to build the first epic from its spec.
-3. Follow `/handoff` to try the finished workflow yourself.
-4. Run `/wrap-up` to record the evidence and update the roadmap.
+| Step | Command (Codex / Claude Code) | What to do |
+| --- | --- | --- |
+| 1 | `$mvp` / `/mvp` | Start with your notes or an existing repo to create a roadmap and PRD. |
+| 2 | `$epic E1` / `/epic E1` | Build the first epic from its spec. |
+| 3 | `$handoff` / `/handoff` | Try the finished workflow yourself. |
+| 4 | `$wrap-up` / `/wrap-up` | Record the evidence and update the roadmap. |
 
 Use `/delegate` for bounded work, `/spike` to test a design choice, and `/regression` to verify behavior as it evolves.
 
