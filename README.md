@@ -10,17 +10,15 @@ Agent skills for turning product ideas into a roadmap and shipping them in epics
 npx skills add oxmonty/product-engineering-skills --all -g
 ```
 
-For Claude Code's managed plugin, run `/plugin marketplace add oxmonty/product-engineering-skills` and then `/plugin install product-engineering-skills@product-engineering-skills`. For Claude on the web, import a `.skill` bundle from [GitHub Releases](https://github.com/oxmonty/product-engineering-skills/releases/latest).
-
 ## Usage
 
 > “My job is to write loops.”
 >
 > Boris Cherny, creator of Claude Code at Anthropic, describing his own workflow at [Acquired Unplugged (11:35)](https://www.youtube.com/watch?v=RkQQ7WEor7w&t=695s).
 
-Spend more time up front shaping the roadmap, writing the spec, and breaking the work into epics with testable acceptance criteria. Once you agree on an epic’s plan, the agent works through its stories in a loop. It implements a change, runs the relevant checks, fixes what fails, and repeats. A larger epic can run for a while before the agent needs a decision or has a working flow to hand over.
+Kicking off an epic with `/epic E1` starts the build loop. The agent works through the stories, checks the changes against the spec, fixes what fails, and repeats until the work is ready for handoff or it needs a decision from you.
 
-At close-out, try that flow yourself and tell the agent what you’d change. Review the regression checks, including integration tests where the change crosses system boundaries, and make sure the docs reflect what shipped.
+This puts more work into planning. You spend time deciding what belongs in the MVP, weighing tradeoffs, and breaking the spec into epics with clear outcomes. That can mean a longer planning session up front. When the agent hands the work back, try the workflow yourself, check it against the epic’s requirements, and send back anything that’s missing or works differently than you expected.
 
 1. Run `/mvp` with your notes or an existing repo to create a roadmap and PRD.
 2. Run `/epic E1` to build the first epic from its spec.
@@ -31,7 +29,14 @@ Use `/delegate` for bounded work, `/spike` to test a design choice, and `/regres
 
 `/handoff` replaces `/demo-ideas`. Rerun the install command to add it to an existing setup.
 
-See the [roadmap](ROADMAP.md) and [PRD](docs/plans/2026-07-15-prd.md) for the full workflow.
+## Generated documents
+
+| Document | Path relative to your project root | When it’s written |
+| --- | --- | --- |
+| [Roadmap](ROADMAP.md) | `ROADMAP.md` | `/mvp` creates the epic index and MVP cut. `/wrap-up` records confirmed progress. |
+| [Product requirements document](docs/plans/2026-07-15-prd.md) | `docs/plans/<date>-prd.md` | `/mvp` writes the product spec. Later decisions update the relevant sections. |
+| [Epic file](docs/epics/E01-walking-skeleton.md) | `docs/epics/E<nn>-<slug>.md` | `/mvp` creates one file per epic with its stories and spec link. `/epic` records acceptance and exit criteria at kickoff. |
+| [Epic write-up](docs/write-ups/E05-mvp-entrypoint.md) | `docs/write-ups/E<nn>-<slug>.md` | `/wrap-up` offers this after an epic completes. It records what shipped, how to try it, and the evidence from verification. |
 
 ## License
 
