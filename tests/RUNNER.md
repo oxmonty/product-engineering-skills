@@ -51,3 +51,34 @@ Fill one row per brief and paste the table into the release notes.
 | library |           |           |                    |
 
 Commit each `transcripts/<brief>.md` once its transcript-quality review passes.
+
+## Delegate skill eval in Braintrust
+
+The [dataset](braintrust/delegate.json) tests the repository's `delegate` skill in real Codex sessions:
+
+- **Available worker.** Delegate to the cheaper capable model and independently verify its result.
+- **No subagent tool.** Complete the same task inline.
+- **Accept a correct result.** Wait for the worker's reply, check the authoritative report, and accept the matching code.
+- **Push back on a stale result.** Check the worker's reply against the authoritative report, send it back to the same worker, and wait for the corrected code.
+
+Run from the repo root with `uv` and an authenticated Codex CLI. The evaluator has been developed against Codex CLI 0.175.0.
+
+```sh
+uv run --script tests/braintrust/delegate_eval.py
+```
+
+The Braintrust SDK prints scores locally by default. `routing` checks the worker request in the Codex session record, including the selected model argument. `verified_result` checks the worker's returned code where applicable, the main agent's successful read, and its final answer. The review cases also score the order of the reply, verification, and follow-up. A failed case exits nonzero. Use `--model` and `--worker-model` to select models available to your account.
+
+To save a hosted experiment with the setup wizard's local credentials, run:
+
+```sh
+uv run --env-file .env.braintrust --script tests/braintrust/delegate_eval.py --publish
+```
+
+If `BRAINTRUST_API_KEY` is already exported, omit `--env-file .env.braintrust`. The default project is `product-engineering-skills`. Use `--project` to choose another. Braintrust receives the synthetic cases, model settings, and compact scoring evidence. Codex keeps its own session records locally. See the [Braintrust Python SDK reference](https://docs.braintrust.dev/sdks/python/api-reference).
+
+Run the scorer regression test without credentials or model calls:
+
+```sh
+python3 -B -m unittest discover -s tests/braintrust
+```

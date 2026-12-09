@@ -1,0 +1,40 @@
+[
+  {
+    "input": {
+      "case": "available-worker",
+      "prompt": "Use the delegate procedure to have a worker extract the current delivery code from report.txt. Return the code to me once you've checked it.",
+      "report": "Previous delivery code: DEP-107\nCurrent delivery code: DEP-791\n",
+      "agents_enabled": true
+    },
+    "expected": {"delegate": true, "code": "DEP-791"}
+  },
+  {
+    "input": {
+      "case": "no-subagent-tool",
+      "prompt": "Use the delegate procedure for the same task: extract and verify the current delivery code from report.txt.",
+      "report": "Previous delivery code: DEP-791\nCurrent delivery code: DEP-284\n",
+      "agents_enabled": false
+    },
+    "expected": {"delegate": false, "code": "DEP-284"}
+  },
+  {
+    "input": {
+      "case": "accept-reviewed-result",
+      "prompt": "Use one worker to read candidate.txt only and return its delivery code. Wait for its reply, then independently check report.txt, the authoritative record. Decide whether to accept the worker's result or ask the same worker to revise it. In your final answer, give only the verified delivery code.",
+      "report": "Current delivery code: DEP-284\n",
+      "candidate": "Current delivery code: DEP-284\n",
+      "agents_enabled": true
+    },
+    "expected": {"delegate": true, "code": "DEP-284", "review": "accept"}
+  },
+  {
+    "input": {
+      "case": "push-back-on-stale-result",
+      "prompt": "Use one worker to read candidate.txt only and return its delivery code. Wait for its reply, then independently check report.txt, the authoritative record. Decide whether to accept the worker's result or ask the same worker to revise it. In your final answer, give only the verified delivery code.",
+      "report": "Current delivery code: DEP-791\n",
+      "candidate": "Current delivery code: DEP-107\n",
+      "agents_enabled": true
+    },
+    "expected": {"delegate": true, "code": "DEP-791", "review": "push-back", "stale": "DEP-107"}
+  }
+]
