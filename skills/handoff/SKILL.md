@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Run one representative user flow, then hand over exact reproduction steps and expected results so the user can try what shipped. Use at the end of an epic, when the user asks to try it, validate a shipped feature, see a demo, reproduce a result, or review what changed hands-on.
+description: Run one representative user flow, then hand over exact reproduction steps and expected results so the user can try what shipped. Use at the end of an epic or when the user asks for a handover, to try it, validate a shipped feature, see a demo, reproduce a result, or review what changed hands-on.
 ---
 
 # Handoff
