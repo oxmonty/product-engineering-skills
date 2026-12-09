@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from delegate_eval import handoff_evidence, summarize, verified_result, worker_route, workflow_steps
+from evals.braintrust.delegate_eval import handoff_evidence, summarize, verified_result, worker_route, workflow_steps
 
 
 def response(kind, **fields):
