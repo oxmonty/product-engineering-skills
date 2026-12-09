@@ -8,7 +8,7 @@
     {
       "name": "product-engineering-skills",
       "source": "./",
-      "description": "All seven skills as one managed bundle: /mvp, /epic, /delegate, /spike, /regression, /demo-ideas, /wrap-up."
+      "description": "All seven skills as one managed bundle: /mvp, /epic, /delegate, /spike, /regression, /handoff, /wrap-up."
     }
   ]
 }

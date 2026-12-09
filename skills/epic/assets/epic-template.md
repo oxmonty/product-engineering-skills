@@ -29,5 +29,5 @@
 
 - Artifact: {{ what_someone_outside_the_session_can_touch }}
 - Regression: `{{ command }}` — proves the acceptance criteria; its green run gates the tick
-- Demo: {{ what_the_demo_shows }}
+- Demo: {{ representative_user_flow_for_handoff }}
 - Benchmarks: `{{ command }}` → {{ metric }} within {{ budget }}

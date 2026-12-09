@@ -5,7 +5,7 @@ description: Interview the user section-by-section to create or update an MVP de
 
 # MVP Doc
 
-Turn an idea into a decision-complete MVP document set — and keep that document set truthful as work lands. The bundled template (`assets/mvp-template.md`) defines the target structure; this skill defines the process. It is the entrypoint of a collection: the documents it emits are what the companion skills (`/epic`, `/demo-ideas`, `/wrap-up`, `/delegate`, `/spike`, `/regression`) run the build loop against.
+Turn an idea into a decision-complete MVP document set — and keep that document set truthful as work lands. The bundled template (`assets/mvp-template.md`) defines the target structure; this skill defines the process. It is the entrypoint of a collection: the documents it emits are what the companion skills (`/epic`, `/handoff`, `/wrap-up`, `/delegate`, `/spike`, `/regression`) run the build loop against.
 
 There are two modes. Detect which one applies before doing anything else:
 
@@ -73,7 +73,7 @@ The documents are step one of a loop this collection runs end to end. After emit
 
 1. `/epic E1` — kick off the first epic against its PRD section; the section is the spec, the epic ends in its named artifact.
 2. Build, using `/delegate` to hand implementation down while judgment stays in the main loop, `/spike` when a design question blocks a story, and `/regression` to pin each feature before its epic closes.
-3. `/demo-ideas` when an epic ships — every epic should end in something you can show someone.
+3. `/handoff` to verify one representative flow and give the user the exact steps to try it.
 4. `/wrap-up` at the end of any working session — propose ticks with evidence, update the docs non-accretively, summarize.
 
 If a companion skill isn't installed in the target project, say so and do the equivalent inline rather than skipping the step.

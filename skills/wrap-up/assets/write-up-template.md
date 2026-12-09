@@ -15,15 +15,14 @@
 
 ## Try it yourself
 
-<!-- The handover block, same as /epic's in-chat close: exact steps from a
-     clean start, expected output, one line on what this gives the end
-     user. Presented in chat with a pause for the user to run it. -->
+<!-- Reuse the Try it yourself block already shared in chat. Include the
+     starting state, steps, expected results, and verification gaps. -->
 
-```sh
-{{ exact_commands }}
-```
+{{ prerequisites_and_starting_state }}
 
-{{ expected_output }} — {{ what_this_gives_the_end_user }}
+1. {{ command_or_click_and_expected_result }}
+
+{{ verification_evidence_and_gaps }}
 
 ## Validation notes
 

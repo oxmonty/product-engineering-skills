@@ -1,22 +1,20 @@
 # E9: delegate skill
 
-Implementation goes to the cheapest capable tier while judgment stays in the main loop. → [delegate](../plans/2026-07-15-prd.md#delegate)
+Bounded work goes to the lowest-cost capable worker available in the current harness, with verification in the main agent. → [delegate](../plans/2026-07-15-prd.md#delegate)
 
 ## Stories
 
 - [x] Tier-selection rules and verify-by-owner discipline as a full skill
-- [x] Placeholder skill replaced; description drops the not-yet-implemented notice
+- [x] Placeholder skill replaced with a delegation workflow
 
 ## Acceptance criteria
 
-<!-- retrofitted 2026-07-21: written after completion from the linked PRD section and shipped behavior -->
-
-- The tier ladder holds: smallest tier for mechanical edits, capable mid-tier for well-specified implementation, top tier never a subagent
-- Every spawn sets `model:` explicitly rather than inheriting the main model
-- Fan-outs label every subagent `<tier>: <role>`; the main loop verifies every result
+- An authorized worker is selected from available models or configured agent profiles based on the task's required capability, access, and cost.
+- Model selection uses the harness's supported controls. Work runs inline when no suitable worker can be identified.
+- Parallel writers have disjoint file ownership and the main agent verifies each result before integration.
 
 ## Exit criteria
 
 - Artifact: `skills/delegate` in the released bundle
-- Regression: CI quality gates; the doctrine is prose, pinned by dogfooded fan-outs on this repo
-- Demo: a fan-out session with labeled tiers and main-loop review of each diff
+- Regression: local CI and a smoke case with a configured worker, an unavailable model selection, and absent subagent tooling
+- Demo: a fan-out session with labeled workers and main-agent review of the results

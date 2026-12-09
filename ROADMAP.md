@@ -2,7 +2,7 @@
 
 > Repo: https://github.com/oxmonty/product-engineering-skills
 
-product-engineering-skills is a collection of agent skills (Agent Skills standard, Markdown) that carries a product from idea to shipped artifact. The entrypoint, `/mvp`, interviews you section-by-section into a decision-complete document set — a living `ROADMAP.md` and a dated PRD — and the companion skills run the build loop against those documents: `/epic` kicks off an epic from its spec, `/delegate` hands implementation down, `/spike` settles design questions with measured evidence, `/regression` pins finished features against silent breakage, `/demo-ideas` turns finished work into something showable, and `/wrap-up` closes the day with anti-accretive doc updates and propose-then-tick honesty. Unlike process-owning frameworks (BMAD, Spec-Kit) or full methodologies (superpowers), the collection owns the document and the loop around it — small, hackable skills producing a single source of truth.
+product-engineering-skills is a collection of agent skills (Agent Skills standard, Markdown) that carries a product from idea to shipped artifact. The entrypoint, `/mvp`, interviews you section-by-section into a decision-complete document set — a living `ROADMAP.md` and a dated PRD — and the companion skills run the build loop against those documents: `/epic` kicks off an epic from its spec, `/delegate` hands implementation down, `/spike` settles design questions with measured evidence, `/regression` pins finished features against silent breakage, `/handoff` verifies one finished workflow and gives the user the steps to try it, and `/wrap-up` closes the day with anti-accretive doc updates and propose-then-tick honesty. Unlike process-owning frameworks (BMAD, Spec-Kit) or full methodologies (superpowers), the collection owns the document and the loop around it — small, hackable skills producing a single source of truth.
 
 ```
 npx skills add oxmonty/product-engineering-skills --all -g   # install the collection
@@ -12,7 +12,7 @@ npx skills add oxmonty/product-engineering-skills --all -g   # install the colle
 ```
 
 Usable as:
-- **Claude Code skills**: user-invoked `/mvp`, `/epic`, `/demo-ideas`, `/wrap-up`, `/delegate`, `/spike`, `/regression`; update mode is also model-invoked for tick-offs and doc edits.
+- **Claude Code skills**: user-invoked `/mvp`, `/epic`, `/handoff`, `/wrap-up`, `/delegate`, `/spike`, `/regression`; update mode is also model-invoked for tick-offs and doc edits.
 - **Packaged `.skill` bundles**: one per skill, attached to GitHub Releases for claude.ai import.
 - **Claude Code plugin**: `/plugin marketplace add oxmonty/product-engineering-skills` installs the whole loop as one managed bundle.
 - **Any Agent-Skills harness**: Codex and others, via the skills.sh installer.
@@ -34,8 +34,8 @@ Each epic's stories, status, and spec link live in its file under [`docs/epics/`
 *MVP line — E1–E6 ship as v0.1: the loop's core — `/mvp` writes the documents, `/wrap-up` keeps them truthful, the linter and evals prove both.*
 
 - [x] **E7: epic skill** — `/epic E<n>` kicks off an epic from its PRD section; dogfooding on this repo's own epics is the feedback loop. → [E7](docs/epics/E07-epic-skill.md)
-- [x] **E8: demo-ideas skill** — every shipped epic gets something showable; demo requests are the user-signal channel. → [E8](docs/epics/E08-demo-ideas-skill.md)
-- [x] **E9: delegate skill** — implementation goes to the cheapest capable tier while judgment stays in the main loop. → [E9](docs/epics/E09-delegate-skill.md)
+- [x] **E8: handoff skill** — every shipped epic gets a runnable flow the user can try and give feedback on. → [E8](docs/epics/E08-demo-ideas-skill.md)
+- [x] **E9: delegate skill** — bounded work goes to the lowest-cost capable worker available in the current harness, with verification in the main agent. → [E9](docs/epics/E09-delegate-skill.md)
 - [x] **E10: Claude Code plugin packaging** — `.claude-plugin/` manifest and marketplace listing for subscribe-rather-than-fork installs. → [E10](docs/epics/E10-plugin-packaging.md)
 - [x] **E11: Dogfooding sharpenings** — the loop absorbs the first round of field feedback: core-first walking skeletons, brownfield create mode, session-memory reads, and tightened exit criteria. → [E11](docs/epics/E11-dogfooding-sharpenings.md)
 - [x] **E12: spike skill** — `/spike` settles one design question with measured evidence and a decision matrix folded into the PRD. → [E12](docs/epics/E12-spike-skill.md)
