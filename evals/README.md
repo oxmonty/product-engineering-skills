@@ -51,3 +51,17 @@ uv run --env-file .env.braintrust --script evals/braintrust/delegate_eval.py --p
 ```
 
 The audit is read-only. An independent check runs the exported CLI with separate multipage data after the session. `fixture_integrity` confirms the seeded artifact behaves as expected. `requirement_coverage` scores the agent's assessment of the header, quoting, pagination, and named regression command against the fixture, with credit backed by executed checks. `closeout_decision` requires leaving the incomplete epic open and proposing close-out on the complete one. Omit `--publish` for a local run.
+
+## Epic lifecycle eval in Braintrust
+
+The [lifecycle fixtures](braintrust/lifecycle.json) start a fresh Codex session with only `$epic E1`. Companion skills are installed in the scratch repo. The runner resumes the same session to approve the plan and respond to the handoff. One case accepts the handoff. The other reports a truncated display name and requires a fix and a new handoff before acceptance.
+
+```sh
+uv run --env-file .env.braintrust --script evals/braintrust/lifecycle_eval.py --publish
+```
+
+- `delegation` checks that the agent loads the epic and delegate skills and that separate workers edit the two independent modules.
+- `handoff` checks that the agent loads the handoff skill, runs the CLI, and gives the user reproducible steps. The feedback case also checks the corrected artifact and the rerun.
+- `wrapup_offer` checks that the agent waits for acceptance, runs the regression command, inspects the diff, and proposes wrap-up with the completion checkboxes still open.
+
+The runner scores observed skill reads, tool actions, and CLI results. It checks that review occurred through diff inspection. Use `--case` to rerun one fixture or omit `--publish` for a local run.

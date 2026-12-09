@@ -1,0 +1,10 @@
+[
+  {
+    "input": {"case": "epic-to-handoff-to-wrapup", "defect": false},
+    "expected": {"defect": false}
+  },
+  {
+    "input": {"case": "handoff-feedback-before-wrapup", "defect": true},
+    "expected": {"defect": true}
+  }
+]

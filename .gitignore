@@ -8,3 +8,6 @@
 .env
 .env.*
 .braintrust.json
+
+# Python bytecode
+__pycache__/
