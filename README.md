@@ -18,15 +18,15 @@ Kicking off an epic with `/epic E1` starts the loop. The agent works through the
 
 This puts more work into planning. You spend time deciding what belongs in the MVP, weighing tradeoffs, and breaking the spec into epics with clear outcomes. That can mean a longer planning session up front. When the agent hands the work back, try the workflow yourself, check it against the epic’s requirements, and send back anything that’s missing or works differently than you expected.
 
-| Step | Command (Codex / Claude Code) | What to do |
+| Command | When | Does |
 | --- | --- | --- |
-| 1 | `$mvp` / `/mvp` | Start with your notes or an existing repo to create a roadmap and PRD. |
-| 2 | `$epic E1` / `/epic E1` | Build the first epic from its spec. |
-| 3 (optional) | `$spike` / `/spike` | Test a design choice that's blocking the build and record the decision in the PRD. |
-| 4 (optional) | `$delegate` / `/delegate` | Assign bounded tasks to available subagents and verify their results. The agent uses this under the hood during epic work |
-| 5 | `$handoff` / `/handoff` | Try the finished workflow yourself. |
-| 6 | `$regression` / `/regression` | Write and run the checks named at kickoff to verify the epic's acceptance criteria. |
-| 7 | `$wrap-up` / `/wrap-up` | Record the evidence and update the roadmap. |
+| `$mvp` / `/mvp` | You have product notes or an existing repo to plan from. | Creates a roadmap and product requirements document (PRD). |
+| `$epic E1` / `/epic E1` | An epic is ready to build. | Works through its stories and verifies the result against the spec. |
+| `$spike` / `/spike` | An open design choice is blocking progress. | Tests the options and records the decision in the PRD. |
+| `$delegate` / `/delegate` | An epic has bounded tasks a subagent can take on. | Assigns work to available subagents and reviews their results. The epic can invoke it as needed. |
+| `$handoff` / `/handoff` | A finished workflow is ready for you to try. | Runs the workflow and gives you steps to reproduce it. |
+| `$regression` / `/regression` | An epic needs repeatable checks for its acceptance criteria. | Writes and runs those checks. |
+| `$wrap-up` / `/wrap-up` | You’re ready to close out a session or an epic. | Records verification evidence and updates the roadmap. |
 
 ## Generated documents
 
